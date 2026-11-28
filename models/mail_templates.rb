@@ -1,4 +1,4 @@
-class MailTexts
+class MailTemplates
   RANGE = 'Mails!A2:C'
 
   def initialize(spreadsheet)

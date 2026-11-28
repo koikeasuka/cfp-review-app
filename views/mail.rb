@@ -23,7 +23,7 @@ class Mail < Funicular::Component
   end
 
   def mail_for(proposal)
-    MailTemplate.new(mails.subject_of(template), mails.body_of(template), proposal)
+    MailDraft.new(mails.subject_of(template), mails.body_of(template), proposal)
   end
 
   def previewed
@@ -70,7 +70,7 @@ class Mail < Funicular::Component
       div(class: 'mail-field') do
         div(class: 'info-item-heading') { 'Status' }
         select(class: 'mail-select mail-state', onchange: :on_status) do
-          MailTemplate::STATES.each { |value| option(value: value) { States.label_of(value) } }
+          MailDraft::STATES.each { |value| option(value: value) { States.label_of(value) } }
           ''
         end
       end

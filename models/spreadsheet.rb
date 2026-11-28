@@ -24,7 +24,7 @@ class Spreadsheet
     @ratings = Ratings.new(self)
     @tags = Tags.new(self)
     @states = States.new(self)
-    @mails = MailTexts.new(self)
+    @mails = MailTemplates.new(self)
   end
 
   def fetch(range)
