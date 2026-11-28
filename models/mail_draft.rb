@@ -1,4 +1,4 @@
-class MailTemplate
+class MailDraft
   STATES = [States::ACCEPTED, States::REJECTED].freeze
   FORMATS = %w[Talk Showcase].freeze
 

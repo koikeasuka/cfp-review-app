@@ -1,4 +1,6 @@
 class States
+  RANGE = 'States!A2:D'
+
   SUBMITTED = 'submitted'
   SOFT_ACCEPTED = 'soft accepted'
   SOFT_WAITLISTED = 'soft waitlisted'
@@ -36,14 +38,20 @@ class States
     def label_of(state) = (state == REJECTED ? NOT_ACCEPTED : state)
   end
 
-  # 列: A タイムスタンプ / B 採択者 / C 対象の行番号 / D 状態
-  def initialize(rows)
+  def initialize(spreadsheet)
+    @spreadsheet = spreadsheet
     @by_row = {}
-    rows.each do |row|
-      row_number = row[2].to_s.to_i
+  end
+
+  # 列: A タイムスタンプ / B 採択者 / C 対象の行番号 / D 状態
+  def fetch
+    rows = fetch_rows
+    @by_row = {}
+    rows.each do |_timestamp, _decider, row, state|
+      row_number = row.to_s.to_i
       next if row_number == 0
 
-      @by_row[row_number] = row[3].to_s
+      @by_row[row_number] = state.to_s
     end
   end
 
@@ -52,7 +60,10 @@ class States
     found.nil? || found.empty? ? SUBMITTED : found
   end
 
-  def record(row, state) = @by_row[row] = state
+  def post(row, state)
+    @spreadsheet.post(RANGE, [row.to_s, state])
+    @by_row[row] = state
+  end
 
   def label(row) = States.label_of(of(row))
 
@@ -70,5 +81,13 @@ class States
   def order(row)
     found = ORDER[of(row)]
     found.nil? ? ORDER.size : found
+  end
+
+  private
+
+  def fetch_rows
+    @spreadsheet.fetch(RANGE)
+  rescue Spreadsheet::MissingTab
+    []
   end
 end

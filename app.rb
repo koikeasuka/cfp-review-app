@@ -1,6 +1,6 @@
 require 'js'
 
-class ReviewApp < Funicular::Component
+class App < Funicular::Component
   include ProposalBody
   include Signin
   include Index
@@ -8,21 +8,16 @@ class ReviewApp < Funicular::Component
   include TagsView
   include StatesView
 
-  RANGE   = 'A2:L'
-  RATINGS = 'Ratings!A2:E'
-  TAGS    = 'Tags!A2:D'
-  STATES  = 'States!A2:D'
-  MAILS   = 'Mails!A2:C'
-
   def initialize_state
-    @proposals = Proposals.new([])
-    @ratings = Ratings.new([], '')
-    @tags = Tags.new([])
-    @states = States.new([])
-    @mails = MailTexts.new([])
     @session = Session.new
     location_hash = JS.global[:location][:hash].to_s
     @config = SheetConfig.read(local_storage, Permalink.sheet_id(location_hash))
+    @spreadsheet = Spreadsheet.new(@session, @config)
+    @proposals = @spreadsheet.proposals
+    @ratings = @spreadsheet.ratings
+    @tags = @spreadsheet.tags
+    @states = @spreadsheet.states
+    @mails = @spreadsheet.mails
     @table = TableState.new(local_storage)
     {
       phase: 'signin', message: '', index: 0, editing: '',
@@ -56,10 +51,10 @@ class ReviewApp < Funicular::Component
     return if element.nil?
 
     @synced_row = proposal.row
-    rating = @ratings.mine(proposal.row)
-    element[:value] = rating.nil? ? '' : rating[1]
+    rating = @ratings.by_current_user_for(proposal.row)
+    element[:value] = rating.nil? ? '' : rating.comment
     score = score_el
-    score[:value] = rating.nil? ? '' : rating[0] unless score.nil?
+    score[:value] = rating.nil? ? '' : rating.score unless score.nil?
   end
 
   def sign_in(*_a)
@@ -91,45 +86,20 @@ class ReviewApp < Funicular::Component
       return fail_with('メールアドレスの権限が許可されていません。サインインし直して、同意画面で項目にチェックを入れてください。')
     end
 
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, RANGE)
-    unless status == 200
-      return fail_with("シートを読めませんでした (#{status}) #{SheetsClient.error_message(body)}")
-    end
-
     @synced_row = nil
-    @proposals = Proposals.build(SheetsClient.to_rows(body[:values]))
-    load_ratings
-    load_tags
-    load_states
+    @proposals.fetch
+    @ratings.fetch
+    @tags.fetch
+    @states.fetch
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
-  end
-
-  # タブが無ければ 400 が返り、その場合は採点ゼロとして進む。
-  def load_ratings
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, RATINGS)
-    rows = status == 200 ? SheetsClient.to_rows(body[:values]) : []
-    @ratings = Ratings.new(rows, @session.email)
-  end
-
-  # タブが無ければ 400 が返り、その場合はタグ無しとして進む。
-  def load_tags
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, TAGS)
-    rows = status == 200 ? SheetsClient.to_rows(body[:values]) : []
-    @tags = Tags.new(rows)
-  end
-
-  # タブが無ければ 400 が返り、その場合は全件 submitted として進む。
-  def load_states
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, STATES)
-    rows = status == 200 ? SheetsClient.to_rows(body[:values]) : []
-    @states = States.new(rows)
+  rescue Spreadsheet::Error => error
+    fail_with("シートを読めませんでした (#{error.status}) #{error.message}")
   end
 
   def fail_with(message) = patch(phase: 'error', busy: false, message: message)
   def visible_proposals = @table.apply(@proposals, @ratings, @tags, @states)
   def current = visible_proposals[state[:index]]
-  def own?(proposal) = proposal.submitted_by?(@session.email)
 
   def sort_by_column(key)
     @table.sort_by(key)
@@ -161,18 +131,13 @@ class ReviewApp < Funicular::Component
     redraw_table
   end
 
-  def open_mail(*_event)
-    guard('文面の読み込み') do
-      load_mails
-      patch(phase: 'mail', toast: '')
-    end
-  end
+  def open_mail(*_event) = guard('文面の読み込み') { do_open_mail }
 
-  # タブが無ければ 400 が返り、その場合は文面なしとして進む。
-  def load_mails
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, MAILS)
-    rows = status == 200 ? SheetsClient.to_rows(body[:values]) : []
-    @mails = MailTexts.new(rows)
+  def do_open_mail
+    @mails.fetch
+    patch(phase: 'mail', toast: '')
+  rescue Spreadsheet::Error => error
+    flash("文面を読めませんでした (#{error.status}) #{error.message}")
   end
 
   def on_filter_state(*_event)
@@ -222,19 +187,14 @@ class ReviewApp < Funicular::Component
 
     comment = comment_value
     patch(busy: true, toast: '')
-    status, body = SheetsClient.append(
-      @session.token, @config.sheet_id, RATINGS,
-      [JS.global.cfpNow.to_s, @session.email, proposal.row.to_s, score.to_s, comment]
-    )
+    @ratings.post(proposal.row, score.to_s, comment)
     patch(busy: false)
-    if status == 200
-      @ratings.record(proposal.row, @session.email, score.to_s, comment)
-      keep_index(proposal.row)
-      flash('保存しました')
-    else
-      hint = status == 400 ? '「Ratings」タブが無いかもしれません。' : ''
-      flash("保存に失敗 (#{status}) #{hint}#{SheetsClient.error_message(body)}")
-    end
+    keep_index(proposal.row)
+    flash('保存しました')
+  rescue Spreadsheet::Error => error
+    patch(busy: false)
+    hint = error.status == 400 ? '「Ratings」タブが無いかもしれません。' : ''
+    flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
   end
 
   def set_state(row, new_state) = guard('保存') { do_set_state(row, new_state) }
@@ -243,20 +203,14 @@ class ReviewApp < Funicular::Component
     return if state[:busy]
 
     patch(busy: true, toast: '')
-    status, body = SheetsClient.append(
-      @session.token, @config.sheet_id, STATES,
-      [JS.global.cfpNow.to_s, @session.email, row.to_s, new_state]
-    )
+    @states.post(row, new_state)
     patch(busy: false)
-
-    if status == 200
-      @states.record(row, new_state)
-      keep_index(row)
-      flash("#{@states.label(row)} にしました")
-    else
-      hint = status == 400 ? '「States」タブが無いかもしれません。' : ''
-      flash("保存に失敗 (#{status}) #{hint}#{SheetsClient.error_message(body)}")
-    end
+    keep_index(row)
+    flash("#{@states.label(row)} にしました")
+  rescue Spreadsheet::Error => error
+    patch(busy: false)
+    hint = error.status == 400 ? '「States」タブが無いかもしれません。' : ''
+    flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
   end
 
   def edit_tags(*_a)
@@ -282,23 +236,15 @@ class ReviewApp < Funicular::Component
     list = @tags.parse(tag_value.downcase)
 
     patch(busy: true, toast: '')
-    status, body = SheetsClient.append(
-      @session.token,
-      @config.sheet_id,
-      TAGS,
-      [JS.global.cfpNow.to_s, @session.email, proposal.row.to_s, @tags.to_text(list)],
-    )
+    @tags.post(proposal.row, list)
     patch(busy: false)
-
-    if status == 200
-      @tags.record(proposal.row, list)
-      keep_index(proposal.row)
-      patch(tag_edit: 0)
-      flash('タグを保存しました')
-    else
-      hint = status == 400 ? '「Tags」タブが無いかもしれません。' : ''
-      flash("保存に失敗 (#{status}) #{hint}#{SheetsClient.error_message(body)}")
-    end
+    keep_index(proposal.row)
+    patch(tag_edit: 0)
+    flash('タグを保存しました')
+  rescue Spreadsheet::Error => error
+    patch(busy: false)
+    hint = error.status == 400 ? '「Tags」タブが無いかもしれません。' : ''
+    flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
   end
 
   def keep_index(row)
@@ -360,8 +306,8 @@ class ReviewApp < Funicular::Component
   end
 
   def show(index)
-    rating = @ratings.mine(visible_proposals[index].row)
-    patch(phase: 'detail', index: index, score: rating.nil? ? '' : rating[0],
+    rating = @ratings.by_current_user_for(visible_proposals[index].row)
+    patch(phase: 'detail', index: index, score: rating.nil? ? '' : rating.score,
           toast: '', tag_edit: 0)
   end
 
@@ -413,4 +359,4 @@ class ReviewApp < Funicular::Component
   end
 end
 
-Funicular.start(ReviewApp, container: 'app')
+Funicular.start(App, container: 'app')

@@ -1,4 +1,4 @@
-// lex_prism.js をこのアプリに繋ぐ。ここだけがブラウザと ReviewApp を知っている。
+// lex_prism.js をこのアプリに繋ぐ。ここだけがブラウザと App を知っている。
 //
 // @bjorn3/browser_wasi_shim v0.4.2 (MIT)
 // Source: https://github.com/bjorn3/browser_wasi_shim

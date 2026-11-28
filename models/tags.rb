@@ -1,17 +1,24 @@
 class Tags
+  RANGE = 'Tags!A2:D'
   SEPARATOR = ','
   BLANKS = [' ', "\t", "\n", "\r"].freeze
+
+  def initialize(spreadsheet)
+    @spreadsheet = spreadsheet
+    @by_row = {}
+  end
 
   # 回答シートの列（Googleフォームの項目順。1行目はヘッダなので2行目から）:
   #   A タイムスタンプ / B 編集した人 / C 対象の行番号 / D タグ（カンマ区切り）
   # append のみで、行番号ごとに最後の行がいまのタグ。
-  def initialize(rows)
+  def fetch
+    rows = fetch_rows
     @by_row = {}
-    rows.each do |row|
-      row_number = row[2].to_s.to_i
+    rows.each do |_timestamp, _editor, row, tags|
+      row_number = row.to_s.to_i
       next if row_number == 0
 
-      @by_row[row_number] = parse(row[3].to_s)
+      @by_row[row_number] = parse(tags.to_s)
     end
   end
 
@@ -22,7 +29,10 @@ class Tags
 
   def text(row) = to_text(of(row))
 
-  def record(row, list) = @by_row[row] = list
+  def post(row, list)
+    @spreadsheet.post(RANGE, [row.to_s, to_text(list)])
+    @by_row[row] = list
+  end
 
   def all
     names = []
@@ -57,4 +67,12 @@ class Tags
   def blank?(char) = BLANKS.include?(char)
 
   def to_text(list) = list.join(', ')
+
+  private
+
+  def fetch_rows
+    @spreadsheet.fetch(RANGE)
+  rescue Spreadsheet::MissingTab
+    []
+  end
 end

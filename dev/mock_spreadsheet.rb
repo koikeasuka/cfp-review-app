@@ -1,4 +1,4 @@
-module SheetsClient
+module MockSpreadsheet
   TALK = 'Talk Session(20min固定)'
   SHOWCASE = 'Showcase Session'
 
@@ -55,10 +55,6 @@ module SheetsClient
   ]
 
   class << self
-    def my_email(_token)
-      'reviewer@example.com'
-    end
-
     def ratings_store
       $mock_ratings ||= [
         ['2026-08-30T01:00:00.000Z', 'alice@example.com', '5', '5', 'ぜひ聞きたい'],
@@ -113,22 +109,21 @@ module SheetsClient
       else FAKE
       end
     end
+  end
+end
 
-    def get_values(_token, _sheet_id, range)
-      [200, { values: store_for(range) }]
-    end
+class Spreadsheet
+  def fetch(range) = MockSpreadsheet.store_for(range)
 
-    def append(_token, _sheet_id, range, cells)
-      store_for(range) << cells
-      [200, nil]
-    end
+  private
 
-    def to_rows(values)
-      values.nil? ? [] : values
-    end
+  def append(range, row)
+    MockSpreadsheet.store_for(range) << row
+  end
+end
 
-    def error_message(_body)
-      ''
-    end
+class Session
+  def identify
+    @email = 'reviewer@example.com'
   end
 end
