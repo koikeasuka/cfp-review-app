@@ -37,8 +37,12 @@ class Ratings
 
   def rated?(row) = !by_current_user_for(row).nil?
 
-  # 自分が評価するまで他人の点数は見えない。自分の proposal は点数を入れられないので例外。
-  def scores_visible?(proposal) = rated?(proposal.row) || proposal.submitted_by?(email)
+  # 自分が採点するまで他人の点数は見えない。自分の proposal は採点できないので未採点でも見える
+  def scores_visible?(proposal) = rated?(proposal.row) || submitted_by_current_user?(proposal)
+
+  def comments_visible?(proposal) = !submitted_by_current_user?(proposal)
+
+  def ratable?(proposal) = !submitted_by_current_user?(proposal)
 
   def count(row) = scores(row).size
 
@@ -81,11 +85,11 @@ class Ratings
     @by_row[row] = list
   end
 
-  def email = @spreadsheet.session.email
-
   def fetch_rows
     @spreadsheet.fetch(RANGE)
   rescue Spreadsheet::MissingTab
     []
   end
+
+  def submitted_by_current_user?(proposal) = proposal.submitted_by?(@spreadsheet.current_user)
 end

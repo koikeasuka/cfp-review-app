@@ -14,7 +14,7 @@ class Spreadsheet
 
   class MissingTab < Error; end
 
-  attr_reader :session, :reviewers, :proposals, :ratings, :tags, :states, :mails
+  attr_reader :reviewers, :proposals, :ratings, :tags, :states, :mails
 
   def initialize(session, config)
     @session = session

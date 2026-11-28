@@ -39,7 +39,7 @@ module Show
         render_proposal_section('Speaker Bio', proposal.bio)
       end
 
-      render_rating(proposal) unless own?(proposal)
+      render_rating(proposal) if @ratings.ratable?(proposal)
       render_others(proposal)
     end
   end
@@ -90,7 +90,6 @@ module Show
     end
   end
 
-  # 自分のプロポーザルでは点数だけ見せ、コメントは伏せる。
   def render_rating_list(proposal)
     rating_count = @ratings.count(proposal.row)
     return div(class: 'others-none') { 'No Ratings' } if rating_count == 0
@@ -102,7 +101,7 @@ module Show
       div(class: 'others-row') do
         span(class: 'others-who') { rating.reviewer.name }
         span(class: 'others-score') { rating.score }
-        span(class: 'others-comment') { own?(proposal) ? '' : rating.comment }
+        span(class: 'others-comment') { @ratings.comments_visible?(proposal) ? rating.comment : '' }
       end
     end
     ''

@@ -39,5 +39,5 @@ class Proposal
 
   def talk? = @format == TALK
 
-  def submitted_by?(email) = @email.downcase == email.downcase
+  def submitted_by?(reviewer) = reviewer.identified_by?(@email)
 end

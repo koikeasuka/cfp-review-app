@@ -1,12 +1,15 @@
 class Reviewers
   def initialize
-    @by_email = {}
+    @list = []
   end
 
   # id は読み込んだ順の通し番号で、ページを開いている間だけ有効。
   def find_or_build(email)
-    key = email.downcase
-    @by_email[key] = Reviewer.new(@by_email.size + 1, email.split('@')[0].to_s) if @by_email[key].nil?
-    @by_email[key]
+    found = @list.find { |reviewer| reviewer.identified_by?(email) }
+    if found.nil?
+      found = Reviewer.new(@list.size + 1, email)
+      @list << found
+    end
+    found
   end
 end

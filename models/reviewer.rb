@@ -1,10 +1,14 @@
 class Reviewer
-  attr_reader :id, :name
+  attr_reader :id
 
-  def initialize(id, name)
+  def initialize(id, email)
     @id = id
-    @name = name
+    @email = email
   end
+
+  def name = @email.split('@')[0].to_s
+
+  def identified_by?(email) = @email.downcase == email.downcase
 
   def ==(other) = id == other.id
 end
