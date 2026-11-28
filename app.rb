@@ -52,9 +52,9 @@ class App < Funicular::Component
 
     @synced_row = proposal.row
     rating = @ratings.by_current_user_for(proposal.row)
-    element[:value] = rating.nil? ? '' : rating[1]
+    element[:value] = rating.nil? ? '' : rating.comment
     score = score_el
-    score[:value] = rating.nil? ? '' : rating[0] unless score.nil?
+    score[:value] = rating.nil? ? '' : rating.score unless score.nil?
   end
 
   def sign_in(*_a)
@@ -308,7 +308,7 @@ class App < Funicular::Component
 
   def show(index)
     rating = @ratings.by_current_user_for(visible_proposals[index].row)
-    patch(phase: 'detail', index: index, score: rating.nil? ? '' : rating[0],
+    patch(phase: 'detail', index: index, score: rating.nil? ? '' : rating.score,
           toast: '', tag_edit: 0)
   end
 

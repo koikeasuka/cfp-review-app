@@ -14,11 +14,12 @@ class Spreadsheet
 
   class MissingTab < Error; end
 
-  attr_reader :session, :proposals, :ratings, :tags, :states, :mails
+  attr_reader :session, :reviewers, :proposals, :ratings, :tags, :states, :mails
 
   def initialize(session, config)
     @session = session
     @config = config
+    @reviewers = Reviewers.new
     @proposals = Proposals.new(self)
     @ratings = Ratings.new(self)
     @tags = Tags.new(self)
@@ -34,12 +35,18 @@ class Spreadsheet
   end
 
   def post(range, cells)
-    url = "#{values_url(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS"
-    status, body = @session.post(url, { values: [cells] })
-    raise error_for(status, body) unless status == 200
+    append(range, [JS.global.cfpNow.to_s, @session.email] + cells)
   end
 
+  def current_user = @reviewers.find_or_build(@session.email)
+
   private
+
+  def append(range, row)
+    url = "#{values_url(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS"
+    status, body = @session.post(url, { values: [row] })
+    raise error_for(status, body) unless status == 200
+  end
 
   # タブが無いと Sheets API は 400 を返す。
   def error_for(status, body)

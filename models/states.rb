@@ -61,7 +61,7 @@ class States
   end
 
   def post(row, state)
-    @spreadsheet.post(RANGE, [JS.global.cfpNow.to_s, @spreadsheet.session.email, row.to_s, state])
+    @spreadsheet.post(RANGE, [row.to_s, state])
     @by_row[row] = state
   end
 

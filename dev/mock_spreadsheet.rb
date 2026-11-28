@@ -115,8 +115,10 @@ end
 class Spreadsheet
   def fetch(range) = MockSpreadsheet.store_for(range)
 
-  def post(range, cells)
-    MockSpreadsheet.store_for(range) << cells
+  private
+
+  def append(range, row)
+    MockSpreadsheet.store_for(range) << row
   end
 end
 

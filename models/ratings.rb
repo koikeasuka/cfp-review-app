@@ -16,23 +16,23 @@ class Ratings
       row_number = row[2].to_s.to_i
       next if row_number == 0
 
-      @by_row[row_number] = {} if @by_row[row_number].nil?
-      @by_row[row_number][row[1].to_s] = [row[3].to_s, row[4].to_s]
+      reviewer = @spreadsheet.reviewers.find_or_build(row[1].to_s)
+      set_latest(row_number, Rating.new(reviewer, row[3].to_s, row[4].to_s))
     end
   end
 
-  # 行番号 => { メールアドレス => [点数, コメント] }
-  def entries(row) = @by_row[row]
+  def of(row)
+    found = @by_row[row]
+    found.nil? ? [] : found
+  end
 
   def post(row, score, comment)
-    @spreadsheet.post(RANGE, [JS.global.cfpNow.to_s, email, row.to_s, score, comment])
-    @by_row[row] = {} if @by_row[row].nil?
-    @by_row[row][email] = [score, comment]
+    @spreadsheet.post(RANGE, [row.to_s, score, comment])
+    set_latest(row, Rating.new(@spreadsheet.current_user, score, comment))
   end
 
   def by_current_user_for(row)
-    found = @by_row[row]
-    found.nil? ? nil : found[email]
+    of(row).find { |rating| rating.reviewer == @spreadsheet.current_user }
   end
 
   def rated?(row) = !by_current_user_for(row).nil?
@@ -61,18 +61,25 @@ class Ratings
   def average_text(row) = to_text(average(row))
   def standard_deviation_text(row) = to_text(standard_deviation(row))
 
-  def scores(row)
-    found = @by_row[row]
-    return [] if found.nil?
-
-    found.values.map { |value| value[0].to_f }.reject { |score| score <= 0 }
-  end
+  def scores(row) = of(row).map { |rating| rating.score.to_f }.reject { |score| score <= 0 }
 
   def to_text(value) = (value == UNRATED ? '' : value.round(1).to_s)
 
   def total(list) = list.inject(0) { |sum, value| sum + value }
 
   private
+
+  # 同じ人の評価は、古いものを新しいもので置き換える。
+  def set_latest(row, rating)
+    list = of(row)
+    index = list.index { |existing| existing.reviewer == rating.reviewer }
+    if index.nil?
+      list << rating
+    else
+      list[index] = rating
+    end
+    @by_row[row] = list
+  end
 
   def email = @spreadsheet.session.email
 

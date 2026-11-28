@@ -30,7 +30,7 @@ class Tags
   def text(row) = to_text(of(row))
 
   def post(row, list)
-    @spreadsheet.post(RANGE, [JS.global.cfpNow.to_s, @spreadsheet.session.email, row.to_s, to_text(list)])
+    @spreadsheet.post(RANGE, [row.to_s, to_text(list)])
     @by_row[row] = list
   end
 
