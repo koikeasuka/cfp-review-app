@@ -1,17 +1,19 @@
 class Proposals
+  RANGE = 'A2:L'
   FIRST_DATA_ROW = 2
   TEST_ROWS = [2, 3, 4, 7].freeze
 
-  def self.build(rows)
+  def initialize(spreadsheet, list: [])
+    @spreadsheet = spreadsheet
+    @list = list
+  end
+
+  def fetch
     list = []
-    rows.each_with_index do |cells, index|
+    @spreadsheet.fetch(RANGE).each_with_index do |cells, index|
       row_number = FIRST_DATA_ROW + index
       list << Proposal.new(row_number, cells) unless TEST_ROWS.include?(row_number)
     end
-    new(list)
-  end
-
-  def initialize(list)
     @list = list
   end
 
@@ -28,7 +30,7 @@ class Proposals
   end
 
   def matching(speaker, title, format)
-    Proposals.new(@list.select do |proposal|
+    Proposals.new(@spreadsheet, list: @list.select do |proposal|
       matches?(proposal.name, speaker) &&
         matches?(proposal.title, title) &&
         matches?(proposal.format_label, format)
@@ -38,17 +40,17 @@ class Proposals
   def tagged(query, tags)
     return self if query.empty?
 
-    Proposals.new(@list.select { |proposal| matches?(tags.text(proposal.row), query) })
+    Proposals.new(@spreadsheet, list: @list.select { |proposal| matches?(tags.text(proposal.row), query) })
   end
 
   def in_state(value, states)
     return self if value.empty?
 
-    Proposals.new(@list.select { |proposal| states.of(proposal.row) == value })
+    Proposals.new(@spreadsheet, list: @list.select { |proposal| states.of(proposal.row) == value })
   end
 
   def sorted(key, desc, ratings, tags, states)
-    Proposals.new(@list.sort do |left, right|
+    Proposals.new(@spreadsheet, list: @list.sort do |left, right|
       order = compare(left, right, key, desc, ratings, tags, states)
       order == 0 ? (left.row <=> right.row) : order
     end)

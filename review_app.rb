@@ -8,14 +8,12 @@ class ReviewApp < Funicular::Component
   include TagsView
   include StatesView
 
-  RANGE = 'A2:L'
-
   def initialize_state
     @session = Session.new
     location_hash = JS.global[:location][:hash].to_s
     @config = SheetConfig.read(local_storage, Permalink.sheet_id(location_hash))
     @spreadsheet = Spreadsheet.new(@session, @config)
-    @proposals = Proposals.new([])
+    @proposals = Proposals.new(@spreadsheet)
     @ratings = Ratings.new(@spreadsheet, @session)
     @tags = Tags.new(@spreadsheet, @session)
     @states = States.new(@spreadsheet, @session)
@@ -88,13 +86,8 @@ class ReviewApp < Funicular::Component
       return fail_with('メールアドレスの権限が許可されていません。サインインし直して、同意画面で項目にチェックを入れてください。')
     end
 
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, RANGE)
-    unless status == 200
-      return fail_with("シートを読めませんでした (#{status}) #{SheetsClient.error_message(body)}")
-    end
-
     @synced_row = nil
-    @proposals = Proposals.build(SheetsClient.to_rows(body[:values]))
+    @proposals.fetch
     @ratings.fetch
     @tags.fetch
     @states.fetch
