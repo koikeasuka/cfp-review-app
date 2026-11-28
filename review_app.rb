@@ -21,7 +21,7 @@ class ReviewApp < Funicular::Component
     @proposals = Proposals.new([])
     @ratings = Ratings.new(@spreadsheet, @session)
     @tags = Tags.new([])
-    @states = States.new([])
+    @states = States.new(@spreadsheet)
     @mails = MailTexts.new([])
     @table = TableState.new(local_storage)
     {
@@ -100,7 +100,7 @@ class ReviewApp < Funicular::Component
     @proposals = Proposals.build(SheetsClient.to_rows(body[:values]))
     @ratings.fetch
     load_tags
-    load_states
+    @states.fetch
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
   rescue Spreadsheet::Error => error
@@ -112,13 +112,6 @@ class ReviewApp < Funicular::Component
     status, body = SheetsClient.get_values(@session.token, @config.sheet_id, TAGS)
     rows = status == 200 ? SheetsClient.to_rows(body[:values]) : []
     @tags = Tags.new(rows)
-  end
-
-  # タブが無ければ 400 が返り、その場合は全件 submitted として進む。
-  def load_states
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, STATES)
-    rows = status == 200 ? SheetsClient.to_rows(body[:values]) : []
-    @states = States.new(rows)
   end
 
   def fail_with(message) = patch(phase: 'error', busy: false, message: message)
