@@ -9,7 +9,6 @@ class ReviewApp < Funicular::Component
   include StatesView
 
   RANGE   = 'A2:L'
-  TAGS    = 'Tags!A2:D'
   MAILS   = 'Mails!A2:C'
 
   def initialize_state
@@ -19,7 +18,7 @@ class ReviewApp < Funicular::Component
     @spreadsheet = Spreadsheet.new(@session, @config)
     @proposals = Proposals.new([])
     @ratings = Ratings.new(@spreadsheet, @session)
-    @tags = Tags.new(@spreadsheet)
+    @tags = Tags.new(@spreadsheet, @session)
     @states = States.new(@spreadsheet, @session)
     @mails = MailTexts.new([])
     @table = TableState.new(local_storage)
@@ -251,23 +250,15 @@ class ReviewApp < Funicular::Component
     list = @tags.parse(tag_value.downcase)
 
     patch(busy: true, toast: '')
-    status, body = SheetsClient.append(
-      @session.token,
-      @config.sheet_id,
-      TAGS,
-      [JS.global.cfpNow.to_s, @session.email, proposal.row.to_s, @tags.to_text(list)],
-    )
+    @tags.post(proposal.row, list)
     patch(busy: false)
-
-    if status == 200
-      @tags.record(proposal.row, list)
-      keep_index(proposal.row)
-      patch(tag_edit: 0)
-      flash('タグを保存しました')
-    else
-      hint = status == 400 ? '「Tags」タブが無いかもしれません。' : ''
-      flash("保存に失敗 (#{status}) #{hint}#{SheetsClient.error_message(body)}")
-    end
+    keep_index(proposal.row)
+    patch(tag_edit: 0)
+    flash('タグを保存しました')
+  rescue Spreadsheet::Error => error
+    patch(busy: false)
+    hint = error.status == 400 ? '「Tags」タブが無いかもしれません。' : ''
+    flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
   end
 
   def keep_index(row)
