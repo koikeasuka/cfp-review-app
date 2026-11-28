@@ -14,11 +14,11 @@ class Tags
   def fetch
     rows = fetch_rows
     @by_row = {}
-    rows.each do |row|
-      row_number = row[2].to_s.to_i
+    rows.each do |_timestamp, _editor, row, tags|
+      row_number = row.to_s.to_i
       next if row_number == 0
 
-      @by_row[row_number] = parse(row[3].to_s)
+      @by_row[row_number] = parse(tags.to_s)
     end
   end
 

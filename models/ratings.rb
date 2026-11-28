@@ -12,12 +12,12 @@ class Ratings
   def fetch
     rows = fetch_rows
     @by_row = {}
-    rows.each do |row|
-      row_number = row[2].to_s.to_i
+    rows.each do |_timestamp, email, row, score, comment|
+      row_number = row.to_s.to_i
       next if row_number == 0
 
-      reviewer = @spreadsheet.reviewers.find_or_build(row[1].to_s)
-      set_latest(row_number, Rating.new(reviewer, row[3].to_s, row[4].to_s))
+      reviewer = @spreadsheet.reviewers.find_or_build(email.to_s)
+      set_latest(row_number, Rating.new(reviewer, score.to_s, comment.to_s))
     end
   end
 

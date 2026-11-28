@@ -12,12 +12,12 @@ class MailTemplates
     rows = fetch_rows
     @names = []
     @by_name = {}
-    rows.each do |row|
-      name = row[0].to_s
+    rows.each do |name, subject, body|
+      name = name.to_s
       next if name.empty? || @by_name.key?(name)
 
       @names << name
-      @by_name[name] = [row[1].to_s, row[2].to_s]
+      @by_name[name] = [subject.to_s, body.to_s]
     end
   end
 
