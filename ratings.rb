@@ -25,9 +25,10 @@ class Ratings
   # 行番号 => { メールアドレス => [点数, コメント] }
   def entries(row) = @by_row[row]
 
-  def record(row, email, score, comment)
+  def post(row, score, comment)
+    @spreadsheet.post(RANGE, [JS.global.cfpNow.to_s, me, row.to_s, score, comment])
     @by_row[row] = {} if @by_row[row].nil?
-    @by_row[row][email] = [score, comment]
+    @by_row[row][me] = [score, comment]
   end
 
   def mine(row)

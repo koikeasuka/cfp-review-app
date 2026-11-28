@@ -9,7 +9,6 @@ class ReviewApp < Funicular::Component
   include StatesView
 
   RANGE   = 'A2:L'
-  RATINGS = 'Ratings!A2:E'
   TAGS    = 'Tags!A2:D'
   STATES  = 'States!A2:D'
   MAILS   = 'Mails!A2:C'
@@ -218,19 +217,14 @@ class ReviewApp < Funicular::Component
 
     comment = comment_value
     patch(busy: true, toast: '')
-    status, body = SheetsClient.append(
-      @session.token, @config.sheet_id, RATINGS,
-      [JS.global.cfpNow.to_s, @session.email, proposal.row.to_s, score.to_s, comment]
-    )
+    @ratings.post(proposal.row, score.to_s, comment)
     patch(busy: false)
-    if status == 200
-      @ratings.record(proposal.row, @session.email, score.to_s, comment)
-      keep_index(proposal.row)
-      flash('保存しました')
-    else
-      hint = status == 400 ? '「Ratings」タブが無いかもしれません。' : ''
-      flash("保存に失敗 (#{status}) #{hint}#{SheetsClient.error_message(body)}")
-    end
+    keep_index(proposal.row)
+    flash('保存しました')
+  rescue Spreadsheet::Error => error
+    patch(busy: false)
+    hint = error.status == 400 ? '「Ratings」タブが無いかもしれません。' : ''
+    flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
   end
 
   def set_state(row, new_state) = guard('保存') { do_set_state(row, new_state) }
