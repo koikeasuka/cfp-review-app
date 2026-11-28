@@ -1,6 +1,6 @@
 require 'js'
 
-class ReviewApp < Funicular::Component
+class App < Funicular::Component
   include ProposalBody
   include Signin
   include Index
@@ -360,4 +360,4 @@ class ReviewApp < Funicular::Component
   end
 end
 
-Funicular.start(ReviewApp, container: 'app')
+Funicular.start(App, container: 'app')

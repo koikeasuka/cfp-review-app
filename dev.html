@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap">
-    <link rel="stylesheet" href="app.css">
+    <link rel="stylesheet" href="assets/app.css">
     <style>body::before{content:'DEV / テストデータ';position:fixed;right:0;top:0;z-index:9;
     background:#b3452b;color:#fff;font-size:11px;padding:2px 8px}</style>
   </head>
@@ -16,8 +16,8 @@
     <div id="app"><div class="boot">読み込み中…</div></div>
 
     <script src="config.js"></script>
-    <script src="bridge.js"></script>
-    <script type="module" src="prism_loader.js"></script>
+    <script src="assets/bridge.js"></script>
+    <script type="module" src="assets/prism_loader.js"></script>
     <script>
       window.CFP_CLIENT_ID = 'dev';
       window.cfpSignIn = function (callback) { callback('dev-token'); };
@@ -26,21 +26,21 @@
     <script>
       (function () {
         var files = [
-      'spreadsheet.rb',
-      'proposal.rb',
-      'markdown_parser.rb',
-      'syntax_highlighter.rb',
-      'proposals.rb',
-      'ratings.rb',
-      'tags.rb',
-      'states.rb',
-      'mail_template.rb',
-      'mail_texts.rb',
-      'session.rb',
-      'sheet_config.rb',
-      'permalink.rb',
-      'table_state.rb',
-      'mock_spreadsheet.rb',
+      'models/spreadsheet.rb',
+      'models/proposal.rb',
+      'lib/markdown_parser.rb',
+      'lib/syntax_highlighter.rb',
+      'models/proposals.rb',
+      'models/ratings.rb',
+      'models/tags.rb',
+      'models/states.rb',
+      'models/mail_template.rb',
+      'models/mail_texts.rb',
+      'models/session.rb',
+      'models/sheet_config.rb',
+      'lib/permalink.rb',
+      'models/table_state.rb',
+      'dev/mock_spreadsheet.rb',
       'views/proposal_body.rb',
       'views/signin.rb',
       'views/tags.rb',
@@ -48,7 +48,7 @@
       'views/mail.rb',
       'views/index.rb',
       'views/show.rb',
-      'review_app.rb'
+      'app.rb'
     ];
         var here = document.currentScript;
         var stamp = Date.now();
