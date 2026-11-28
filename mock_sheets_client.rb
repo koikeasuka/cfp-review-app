@@ -55,10 +55,6 @@ module SheetsClient
   ]
 
   class << self
-    def my_email(_token)
-      'reviewer@example.com'
-    end
-
     def ratings_store
       $mock_ratings ||= [
         ['2026-08-30T01:00:00.000Z', 'alice@example.com', '5', '5', 'ぜひ聞きたい'],
@@ -114,11 +110,11 @@ module SheetsClient
       end
     end
 
-    def get_values(_token, _sheet_id, range)
+    def get_values(_session, _sheet_id, range)
       [200, { values: store_for(range) }]
     end
 
-    def append(_token, _sheet_id, range, cells)
+    def append(_session, _sheet_id, range, cells)
       store_for(range) << cells
       [200, nil]
     end
@@ -130,5 +126,11 @@ module SheetsClient
     def error_message(_body)
       ''
     end
+  end
+end
+
+class Session
+  def identify
+    @email = 'reviewer@example.com'
   end
 end

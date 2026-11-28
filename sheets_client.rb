@@ -1,63 +1,22 @@
 require 'js'
 
 # Sheets API v4 の薄いクライアント。
-# fetch はブロック必須で、ブロックは呼び出しの後続行より先に走る。
 module SheetsClient
   BASE = 'https://sheets.googleapis.com/v4/spreadsheets'
 
   class << self
-    # [status, body(JS::Object or nil)] を返す。例外は投げない。
-    def request(url, opts)
-      out = nil
-      JS.global.fetch(url, opts) do |resp|
-        status = resp[:status].to_s.to_i
-        body = nil
-        begin
-          body = resp.json.await
-        rescue
-          body = nil
-        end
-        out = [status, body]
-      end
-      out.nil? ? [0, nil] : out
-    end
-
     def enc(s)
       JS.global.encodeURIComponent(s).to_s
     end
 
-    # fetch の第2引数は Ruby の Hash で渡す。JS オブジェクトを渡すと
-    # picoruby が JSON に変換できず TypeError になり、なおかつ Ruby のタスクが
-    # 戻ってこなくなる（ブラウザごと固まる）。
-    def get_opts(token)
-      { 'method' => 'GET',
-        'headers' => { 'Authorization' => "Bearer #{token}" } }
+    def get_values(session, sheet_id, range)
+      session.get("#{BASE}/#{enc(sheet_id)}/values/#{enc(range)}")
     end
 
-    def post_opts(token, body)
-      { 'method' => 'POST',
-        'headers' => { 'Authorization' => "Bearer #{token}",
-                       'Content-Type' => 'application/json' },
-        'body' => body }
-    end
-
-    def get_values(token, sheet_id, range)
-      url = "#{BASE}/#{enc(sheet_id)}/values/#{enc(range)}"
-      request(url, get_opts(token))
-    end
-
-    def append(token, sheet_id, range, cells)
+    def append(session, sheet_id, range, cells)
       url = "#{BASE}/#{enc(sheet_id)}/values/#{enc(range)}:append" \
             '?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS'
-      request(url, post_opts(token, JSON.generate(values: [cells])))
-    end
-
-    def my_email(token)
-      url = 'https://www.googleapis.com/oauth2/v3/userinfo'
-      status, body = request(url, get_opts(token))
-      return '' unless status == 200 && body
-      value = body[:email]
-      value.nil? ? '' : value.to_s
+      session.post(url, { values: [cells] })
     end
 
     # JS の二次元配列を Ruby の Array<Array<String>> にする。

@@ -16,14 +16,14 @@ class Spreadsheet
   end
 
   def fetch(range)
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, range)
+    status, body = SheetsClient.get_values(@session, @config.sheet_id, range)
     raise error_for(status, body) unless status == 200
 
     SheetsClient.to_rows(body[:values])
   end
 
   def post(range, cells)
-    status, body = SheetsClient.append(@session.token, @config.sheet_id, range, cells)
+    status, body = SheetsClient.append(@session, @config.sheet_id, range, cells)
     raise error_for(status, body) unless status == 200
   end
 
