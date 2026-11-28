@@ -10,7 +10,6 @@ class ReviewApp < Funicular::Component
 
   RANGE   = 'A2:L'
   TAGS    = 'Tags!A2:D'
-  STATES  = 'States!A2:D'
   MAILS   = 'Mails!A2:C'
 
   def initialize_state
@@ -21,7 +20,7 @@ class ReviewApp < Funicular::Component
     @proposals = Proposals.new([])
     @ratings = Ratings.new(@spreadsheet, @session)
     @tags = Tags.new([])
-    @states = States.new(@spreadsheet)
+    @states = States.new(@spreadsheet, @session)
     @mails = MailTexts.new([])
     @table = TableState.new(local_storage)
     {
@@ -226,20 +225,14 @@ class ReviewApp < Funicular::Component
     return if state[:busy]
 
     patch(busy: true, toast: '')
-    status, body = SheetsClient.append(
-      @session.token, @config.sheet_id, STATES,
-      [JS.global.cfpNow.to_s, @session.email, row.to_s, new_state]
-    )
+    @states.post(row, new_state)
     patch(busy: false)
-
-    if status == 200
-      @states.record(row, new_state)
-      keep_index(row)
-      flash("#{@states.label(row)} にしました")
-    else
-      hint = status == 400 ? '「States」タブが無いかもしれません。' : ''
-      flash("保存に失敗 (#{status}) #{hint}#{SheetsClient.error_message(body)}")
-    end
+    keep_index(row)
+    flash("#{@states.label(row)} にしました")
+  rescue Spreadsheet::Error => error
+    patch(busy: false)
+    hint = error.status == 400 ? '「States」タブが無いかもしれません。' : ''
+    flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
   end
 
   def edit_tags(*_a)

@@ -38,8 +38,9 @@ class States
     def label_of(state) = (state == REJECTED ? NOT_ACCEPTED : state)
   end
 
-  def initialize(spreadsheet)
+  def initialize(spreadsheet, session)
     @spreadsheet = spreadsheet
+    @session = session
     @by_row = {}
   end
 
@@ -60,7 +61,10 @@ class States
     found.nil? || found.empty? ? SUBMITTED : found
   end
 
-  def record(row, state) = @by_row[row] = state
+  def post(row, state)
+    @spreadsheet.post(RANGE, [JS.global.cfpNow.to_s, @session.email, row.to_s, state])
+    @by_row[row] = state
+  end
 
   def label(row) = States.label_of(of(row))
 
