@@ -14,9 +14,16 @@ class Spreadsheet
 
   class MissingTab < Error; end
 
+  attr_reader :session, :proposals, :ratings, :tags, :states, :mails
+
   def initialize(session, config)
     @session = session
     @config = config
+    @proposals = Proposals.new(self)
+    @ratings = Ratings.new(self)
+    @tags = Tags.new(self)
+    @states = States.new(self)
+    @mails = MailTexts.new(self)
   end
 
   def fetch(range)

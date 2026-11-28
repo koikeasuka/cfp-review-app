@@ -13,11 +13,11 @@ class App < Funicular::Component
     location_hash = JS.global[:location][:hash].to_s
     @config = SheetConfig.read(local_storage, Permalink.sheet_id(location_hash))
     @spreadsheet = Spreadsheet.new(@session, @config)
-    @proposals = Proposals.new(@spreadsheet)
-    @ratings = Ratings.new(@spreadsheet, @session)
-    @tags = Tags.new(@spreadsheet, @session)
-    @states = States.new(@spreadsheet, @session)
-    @mails = MailTexts.new(@spreadsheet)
+    @proposals = @spreadsheet.proposals
+    @ratings = @spreadsheet.ratings
+    @tags = @spreadsheet.tags
+    @states = @spreadsheet.states
+    @mails = @spreadsheet.mails
     @table = TableState.new(local_storage)
     {
       phase: 'signin', message: '', index: 0, editing: '',
@@ -51,7 +51,7 @@ class App < Funicular::Component
     return if element.nil?
 
     @synced_row = proposal.row
-    rating = @ratings.mine(proposal.row)
+    rating = @ratings.by_current_user_for(proposal.row)
     element[:value] = rating.nil? ? '' : rating[1]
     score = score_el
     score[:value] = rating.nil? ? '' : rating[0] unless score.nil?
@@ -307,7 +307,7 @@ class App < Funicular::Component
   end
 
   def show(index)
-    rating = @ratings.mine(visible_proposals[index].row)
+    rating = @ratings.by_current_user_for(visible_proposals[index].row)
     patch(phase: 'detail', index: index, score: rating.nil? ? '' : rating[0],
           toast: '', tag_edit: 0)
   end
