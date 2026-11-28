@@ -1,4 +1,4 @@
-module SheetsClient
+module MockSpreadsheet
   TALK = 'Talk Session(20min固定)'
   SHOWCASE = 'Showcase Session'
 
@@ -109,23 +109,14 @@ module SheetsClient
       else FAKE
       end
     end
+  end
+end
 
-    def get_values(_session, _sheet_id, range)
-      [200, { values: store_for(range) }]
-    end
+class Spreadsheet
+  def fetch(range) = MockSpreadsheet.store_for(range)
 
-    def append(_session, _sheet_id, range, cells)
-      store_for(range) << cells
-      [200, nil]
-    end
-
-    def to_rows(values)
-      values.nil? ? [] : values
-    end
-
-    def error_message(_body)
-      ''
-    end
+  def post(range, cells)
+    MockSpreadsheet.store_for(range) << cells
   end
 end
 

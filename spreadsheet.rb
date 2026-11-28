@@ -1,4 +1,8 @@
+require 'js'
+
 class Spreadsheet
+  BASE = 'https://sheets.googleapis.com/v4/spreadsheets'
+
   class Error < StandardError
     attr_reader :status
 
@@ -16,14 +20,15 @@ class Spreadsheet
   end
 
   def fetch(range)
-    status, body = SheetsClient.get_values(@session, @config.sheet_id, range)
+    status, body = @session.get(values_url(range))
     raise error_for(status, body) unless status == 200
 
-    SheetsClient.to_rows(body[:values])
+    to_rows(body[:values])
   end
 
   def post(range, cells)
-    status, body = SheetsClient.append(@session, @config.sheet_id, range, cells)
+    url = "#{values_url(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS"
+    status, body = @session.post(url, { values: [cells] })
     raise error_for(status, body) unless status == 200
   end
 
@@ -31,7 +36,45 @@ class Spreadsheet
 
   # タブが無いと Sheets API は 400 を返す。
   def error_for(status, body)
-    message = SheetsClient.error_message(body)
+    message = error_message(body)
     status == 400 ? MissingTab.new(status, message) : Error.new(status, message)
   end
+
+  def error_message(body)
+    return '' if body.nil?
+
+    error = body[:error]
+    return '' if error.nil?
+
+    message = error[:message]
+    message.nil? ? '' : message.to_s
+  end
+
+  # JS の二次元配列を Ruby の Array<Array<String>> にする。
+  # Sheets API は行末の空セルを省くので、行ごとに長さが違う。
+  def to_rows(values)
+    return [] if values.nil?
+    row_count = values[:length].to_s.to_i
+    rows = []
+    row_index = 0
+    while row_index < row_count
+      row = values[row_index]
+      cells = []
+      unless row.nil?
+        cell_count = row[:length].to_s.to_i
+        cell_index = 0
+        while cell_index < cell_count
+          value = row[cell_index]
+          cells << (value.nil? ? '' : value.to_s)
+          cell_index += 1
+        end
+      end
+      rows << cells
+      row_index += 1
+    end
+    rows
+  end
+
+  def values_url(range) = "#{BASE}/#{encode(@config.sheet_id)}/values/#{encode(range)}"
+  def encode(text) = JS.global.encodeURIComponent(text).to_s
 end
