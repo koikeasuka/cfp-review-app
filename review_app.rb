@@ -19,7 +19,7 @@ class ReviewApp < Funicular::Component
     @spreadsheet = Spreadsheet.new(@session, @config)
     @proposals = Proposals.new([])
     @ratings = Ratings.new(@spreadsheet, @session)
-    @tags = Tags.new([])
+    @tags = Tags.new(@spreadsheet)
     @states = States.new(@spreadsheet, @session)
     @mails = MailTexts.new([])
     @table = TableState.new(local_storage)
@@ -98,19 +98,12 @@ class ReviewApp < Funicular::Component
     @synced_row = nil
     @proposals = Proposals.build(SheetsClient.to_rows(body[:values]))
     @ratings.fetch
-    load_tags
+    @tags.fetch
     @states.fetch
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
   rescue Spreadsheet::Error => error
     fail_with("シートを読めませんでした (#{error.status}) #{error.message}")
-  end
-
-  # タブが無ければ 400 が返り、その場合はタグ無しとして進む。
-  def load_tags
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, TAGS)
-    rows = status == 200 ? SheetsClient.to_rows(body[:values]) : []
-    @tags = Tags.new(rows)
   end
 
   def fail_with(message) = patch(phase: 'error', busy: false, message: message)
