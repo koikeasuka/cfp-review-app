@@ -15,14 +15,15 @@ class ReviewApp < Funicular::Component
   MAILS   = 'Mails!A2:C'
 
   def initialize_state
-    @proposals = Proposals.new([])
-    @ratings = Ratings.new([], '')
-    @tags = Tags.new([])
-    @states = States.new([])
-    @mails = MailTexts.new([])
     @session = Session.new
     location_hash = JS.global[:location][:hash].to_s
     @config = SheetConfig.read(local_storage, Permalink.sheet_id(location_hash))
+    @spreadsheet = Spreadsheet.new(@session, @config)
+    @proposals = Proposals.new([])
+    @ratings = Ratings.new(@spreadsheet, @session)
+    @tags = Tags.new([])
+    @states = States.new([])
+    @mails = MailTexts.new([])
     @table = TableState.new(local_storage)
     {
       phase: 'signin', message: '', index: 0, editing: '',
@@ -98,18 +99,13 @@ class ReviewApp < Funicular::Component
 
     @synced_row = nil
     @proposals = Proposals.build(SheetsClient.to_rows(body[:values]))
-    load_ratings
+    @ratings.fetch
     load_tags
     load_states
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
-  end
-
-  # タブが無ければ 400 が返り、その場合は採点ゼロとして進む。
-  def load_ratings
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, RATINGS)
-    rows = status == 200 ? SheetsClient.to_rows(body[:values]) : []
-    @ratings = Ratings.new(rows, @session.email)
+  rescue Spreadsheet::Error => error
+    fail_with("シートを読めませんでした (#{error.status}) #{error.message}")
   end
 
   # タブが無ければ 400 が返り、その場合はタグ無しとして進む。

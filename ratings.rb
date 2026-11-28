@@ -1,10 +1,17 @@
 class Ratings
+  RANGE = 'Ratings!A2:E'
   UNRATED = -1.0
+
+  def initialize(spreadsheet, session)
+    @spreadsheet = spreadsheet
+    @session = session
+    @by_row = {}
+  end
 
   # 列は A タイムスタンプ / B レビュアー / C 対象の行番号 / D 点数 / E コメント。
   # append のみで最新が勝つ。
-  def initialize(rows, me)
-    @me = me
+  def fetch
+    rows = fetch_rows
     @by_row = {}
     rows.each do |row|
       row_number = row[2].to_s.to_i
@@ -25,13 +32,13 @@ class Ratings
 
   def mine(row)
     found = @by_row[row]
-    found.nil? ? nil : found[@me]
+    found.nil? ? nil : found[me]
   end
 
   def rated?(row) = !mine(row).nil?
 
   # 自分が評価するまで他人の点数は見えない。自分の proposal は点数を入れられないので例外。
-  def scores_visible?(proposal) = rated?(proposal.row) || proposal.submitted_by?(@me)
+  def scores_visible?(proposal) = rated?(proposal.row) || proposal.submitted_by?(me)
 
   def count(row) = scores(row).size
 
@@ -64,4 +71,14 @@ class Ratings
   def to_text(value) = (value == UNRATED ? '' : value.round(1).to_s)
 
   def total(list) = list.inject(0) { |sum, value| sum + value }
+
+  private
+
+  def me = @session.email
+
+  def fetch_rows
+    @spreadsheet.fetch(RANGE)
+  rescue Spreadsheet::MissingTab
+    []
+  end
 end
