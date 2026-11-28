@@ -19,6 +19,7 @@ class Spreadsheet
   def initialize(session, config)
     @session = session
     @config = config
+    @batch = {}
     @reviewers = Reviewers.new
     @proposals = Proposals.new(self)
     @ratings = Ratings.new(self)
@@ -27,11 +28,18 @@ class Spreadsheet
     @mails = MailTemplates.new(self)
   end
 
-  def fetch(range)
-    status, body = @session.get(values_url(range))
-    raise error_for(status, body) unless status == 200
+  def batch_fetch
+    in_batch([Proposals::RANGE, Ratings::RANGE, Tags::RANGE, States::RANGE]) do
+      [@proposals, @ratings, @tags, @states].each { |model| model.fetch }
+    end
+  end
 
-    to_rows(body[:values])
+  def fetch(range)
+    if @batch.key?(range)
+      @batch[range]
+    else
+      request(range)
+    end
   end
 
   def post(range, cells)
@@ -41,6 +49,38 @@ class Spreadsheet
   def current_user = @reviewers.find_or_build(@session.email)
 
   private
+
+  # ranges を1回の通信で読んで @batch に入れる。
+  # ブロックの中で呼ばれた fetch は通信せずに @batch からその範囲の行を返す。
+  def in_batch(ranges)
+    @batch = request_all(ranges)
+    yield
+  ensure
+    @batch = {}
+  end
+
+  # values:batchGet は存在しないタブがあると 400 を返す。
+  # そのときは空の Hash を返すので fetch がタブごとに通信する。
+  # @return [Hash] 範囲 => 行の配列
+  def request_all(ranges)
+    query = ranges.map { |range| "ranges=#{encode(range)}" }.join('&')
+    status, body = @session.get("#{spreadsheet_url}/values:batchGet?#{query}")
+    raise error_for(status, body) unless status == 200
+
+    value_ranges = body[:valueRanges]
+    rows = {}
+    ranges.each_with_index { |range, index| rows[range] = to_rows(value_ranges[index][:values]) }
+    rows
+  rescue MissingTab
+    {}
+  end
+
+  def request(range)
+    status, body = @session.get(values_url(range))
+    raise error_for(status, body) unless status == 200
+
+    to_rows(body[:values])
+  end
 
   def append(range, row)
     url = "#{values_url(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS"
@@ -89,6 +129,7 @@ class Spreadsheet
     rows
   end
 
-  def values_url(range) = "#{BASE}/#{encode(@config.sheet_id)}/values/#{encode(range)}"
+  def values_url(range) = "#{spreadsheet_url}/values/#{encode(range)}"
+  def spreadsheet_url = "#{BASE}/#{encode(@config.sheet_id)}"
   def encode(text) = JS.global.encodeURIComponent(text).to_s
 end

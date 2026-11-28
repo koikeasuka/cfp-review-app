@@ -87,10 +87,7 @@ class App < Funicular::Component
     end
 
     @synced_row = nil
-    @proposals.fetch
-    @ratings.fetch
-    @tags.fetch
-    @states.fetch
+    @spreadsheet.batch_fetch
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
   rescue Spreadsheet::Error => error

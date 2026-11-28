@@ -113,9 +113,15 @@ module MockSpreadsheet
 end
 
 class Spreadsheet
-  def fetch(range) = MockSpreadsheet.store_for(range)
-
   private
+
+  def request_all(ranges)
+    rows = {}
+    ranges.each { |range| rows[range] = MockSpreadsheet.store_for(range) }
+    rows
+  end
+
+  def request(range) = MockSpreadsheet.store_for(range)
 
   def append(range, row)
     MockSpreadsheet.store_for(range) << row
