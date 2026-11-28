@@ -8,8 +8,7 @@ class ReviewApp < Funicular::Component
   include TagsView
   include StatesView
 
-  RANGE   = 'A2:L'
-  MAILS   = 'Mails!A2:C'
+  RANGE = 'A2:L'
 
   def initialize_state
     @session = Session.new
@@ -20,7 +19,7 @@ class ReviewApp < Funicular::Component
     @ratings = Ratings.new(@spreadsheet, @session)
     @tags = Tags.new(@spreadsheet, @session)
     @states = States.new(@spreadsheet, @session)
-    @mails = MailTexts.new([])
+    @mails = MailTexts.new(@spreadsheet)
     @table = TableState.new(local_storage)
     {
       phase: 'signin', message: '', index: 0, editing: '',
@@ -140,18 +139,13 @@ class ReviewApp < Funicular::Component
     redraw_table
   end
 
-  def open_mail(*_event)
-    guard('文面の読み込み') do
-      load_mails
-      patch(phase: 'mail', toast: '')
-    end
-  end
+  def open_mail(*_event) = guard('文面の読み込み') { do_open_mail }
 
-  # タブが無ければ 400 が返り、その場合は文面なしとして進む。
-  def load_mails
-    status, body = SheetsClient.get_values(@session.token, @config.sheet_id, MAILS)
-    rows = status == 200 ? SheetsClient.to_rows(body[:values]) : []
-    @mails = MailTexts.new(rows)
+  def do_open_mail
+    @mails.fetch
+    patch(phase: 'mail', toast: '')
+  rescue Spreadsheet::Error => error
+    flash("文面を読めませんでした (#{error.status}) #{error.message}")
   end
 
   def on_filter_state(*_event)

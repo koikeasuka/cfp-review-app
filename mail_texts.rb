@@ -1,6 +1,15 @@
 class MailTexts
+  RANGE = 'Mails!A2:C'
+
+  def initialize(spreadsheet)
+    @spreadsheet = spreadsheet
+    @names = []
+    @by_name = {}
+  end
+
   # 列: A 名前 / B 件名 / C 本文
-  def initialize(rows)
+  def fetch
+    rows = fetch_rows
     @names = []
     @by_name = {}
     rows.each do |row|
@@ -19,6 +28,12 @@ class MailTexts
   def body_of(name) = of(name)[1]
 
   private
+
+  def fetch_rows
+    @spreadsheet.fetch(RANGE)
+  rescue Spreadsheet::MissingTab
+    []
+  end
 
   def of(name)
     found = @by_name[name]
