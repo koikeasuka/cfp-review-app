@@ -25,8 +25,6 @@ module Show
 
       div(class: 'proposal-info-bar') do
         render_meta_item('Speaker', proposal.name)
-        render_meta_item('Format', proposal.format_label)
-        render_links(proposal)
         render_tag_item(proposal)
       end
 
@@ -35,8 +33,6 @@ module Show
         h2(class: 'fieldset-legend') { 'For Review Committee' }
         render_proposal_section('Details', proposal.details)
         render_proposal_section('Pitch', proposal.pitch)
-        render_proposal_section('Demo details', proposal.demo)
-        render_proposal_section('Speaker Bio', proposal.bio)
       end
 
       render_rating(proposal) if @ratings.ratable?(proposal)
@@ -105,30 +101,5 @@ module Show
       end
     end
     ''
-  end
-
-  def render_links(proposal)
-    return '' if proposal.github.empty? && proposal.x_account.empty?
-
-    div(class: 'proposal-meta-item') do
-      div(class: 'info-item-heading') { 'Links' }
-      div(class: 'info-item-value') do
-        render_account('GitHub', 'https://github.com/', proposal.github)
-        render_account('X', 'https://x.com/', proposal.x_account)
-        ''
-      end
-    end
-  end
-
-  def render_account(label, base, handle)
-    return '' if handle.empty?
-
-    a(class: 'account-link', href: account_url(base, handle), target: '_blank', rel: 'noopener noreferrer') { "#{label}: #{handle}" }
-  end
-
-  def account_url(base, handle)
-    return handle if handle.start_with?('http')
-
-    "#{base}#{handle.sub('@', '')}"
   end
 end

@@ -1,7 +1,7 @@
 class Proposals
-  RANGE = 'A2:L'
+  RANGE = 'A2:G'
   FIRST_DATA_ROW = 2
-  TEST_ROWS = [2, 3, 4, 7].freeze
+  TEST_ROWS = [].freeze
 
   def initialize(spreadsheet, list: [])
     @spreadsheet = spreadsheet
@@ -29,11 +29,9 @@ class Proposals
     found
   end
 
-  def matching(speaker, title, format)
+  def matching(speaker, title)
     Proposals.new(@spreadsheet, list: @list.select do |proposal|
-      matches?(proposal.name, speaker) &&
-        matches?(proposal.title, title) &&
-        matches?(proposal.format_label, format)
+      matches?(proposal.name, speaker) && matches?(proposal.title, title)
     end)
   end
 
@@ -68,8 +66,6 @@ class Proposals
       flip(left.title <=> right.title, desc)
     when 'speaker'
       flip(left.name <=> right.name, desc)
-    when 'format'
-      flip(left.format_label <=> right.format_label, desc)
     when 'tags'
       flip(tags.text(left.row) <=> tags.text(right.row), desc)
     when 'state'
