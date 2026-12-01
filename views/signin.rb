@@ -1,7 +1,7 @@
 module Signin
   def render_signin
     div(class: 'gate') do
-      h2 { 'PicoRubyKaigi 2026 Assemble CFP Review App' }
+      h2 { '沖縄Ruby会議03 CFP Review App' }
       div(class: 'notice') do
         div(class: 'notice-head') do
           '初回だけ「このアプリは Google で確認されていません」と表示されます。'
