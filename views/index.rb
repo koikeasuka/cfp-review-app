@@ -17,7 +17,6 @@ module Index
               th { '' }
               th { input(type: 'text', class: 'f-speaker', oninput: :on_filter_speaker) }
               th { input(type: 'text', class: 'f-title', oninput: :on_filter_title) }
-              th { input(type: 'text', class: 'f-format', oninput: :on_filter_format) }
               th { input(type: 'text', class: 'f-tag', oninput: :on_filter_tag) }
               th { render_state_filter }
               th { '' }
@@ -28,7 +27,6 @@ module Index
               render_sortable_header('standard_deviation', 'Standard Deviation')
               render_sortable_header('speaker', 'Speakers')
               render_sortable_header('title', 'Talk Title')
-              render_sortable_header('format', 'Session Format')
               render_sortable_header('tags', 'Reviewer Tags')
               render_sortable_header('state', 'Status')
               th(class: 'actions') { 'Soft Actions' }
@@ -62,7 +60,6 @@ module Index
       end
       td(class: 'c-speaker', onclick: open) { proposal.name }
       td(class: 'c-title', onclick: open) { proposal.title }
-      td(class: 'c-format', onclick: open) { proposal.format_label }
       td(class: 'c-tags', onclick: open) { render_tag_labels(@tags.of(proposal.row)) }
       td(class: 'c-status', onclick: open) { render_state_label(proposal.row) }
       td(class: 'c-actions') { div(class: 'state-buttons') { render_state_buttons(proposal.row) } }

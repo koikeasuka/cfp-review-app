@@ -118,11 +118,6 @@ class App < Funicular::Component
     redraw_table
   end
 
-  def on_filter_format(*_a)
-    @table.format = input_value('.f-format')
-    redraw_table
-  end
-
   def on_filter_tag(*_a)
     @table.tag = input_value('.f-tag')
     redraw_table

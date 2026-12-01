@@ -1,6 +1,6 @@
 # CFP Review App
 
-PicoRubyKaigi 2026 Assemble のプロポーザルレビューに使う [Funicular](https://github.com/picoruby/funicular)（PicoRuby.wasm） 製の静的アプリです。  
+[PicoRubyKaigi 2026 Assemble CFP Review App](https://github.com/picorubykaigi/cfp-review-app) から fork して作った、沖縄Ruby会議03 のプロポーザルレビューに使う [Funicular](https://github.com/picoruby/funicular)（PicoRuby.wasm） 製の静的アプリです。  
 データソースは Google フォームで、応募受付ほかメールの送信、タイムテーブル機能はありません。
 
 
@@ -113,15 +113,7 @@ C列は回答シートの行番号です。
 
 #### 変数
 
-- `{Title:}`
-- `{Talk or Showcase:}`
-
-#### 条件付きの行
-
-書いた発表スタイルと一致するプロポーザルにだけ残ります。
-
-- `{Talk:}` `{Showcase:}`: 1行
-- `{Talk:` `{Showcase:` 〜 `}`: 複数行
+- `{Title:}`: 発表タイトル
 
 ## 公開する
 

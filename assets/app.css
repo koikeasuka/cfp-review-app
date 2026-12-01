@@ -277,7 +277,6 @@ tr.proposal.sel td { box-shadow: inset 0 0 0 9999px rgba(26, 149, 221, .10); }
 td.c-num { white-space: nowrap; font-weight: 700; }
 td.c-title { text-align: left; min-width: 16rem; }
 td.c-speaker { white-space: nowrap; }
-td.c-format { white-space: nowrap; font-size: var(--font-size-small); color: var(--gray); }
 td.c-tags { text-align: left; min-width: 8rem; }
 td.c-status { white-space: nowrap; }
 td.c-email { white-space: nowrap; text-align: left; }
@@ -366,7 +365,6 @@ td.c-actions .state-buttons { flex-wrap: nowrap; }
 }
 
 .info-item-value { font-size: var(--font-size-base); }
-.account-link { margin-right: .9rem; }
 
 .fieldset-legend {
   font-size: var(--font-size-large);

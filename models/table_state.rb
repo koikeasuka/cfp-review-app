@@ -2,10 +2,10 @@ class TableState
   SORT_KEY = 'cfp_table_sort'
   DESC_KEY = 'cfp_table_desc'
   UNSORTED = ''
-  TEXT_COLUMNS = %w[title speaker format tags state].freeze
+  TEXT_COLUMNS = %w[title speaker tags state].freeze
 
   attr_reader :sort, :desc
-  attr_writer :speaker, :title, :format, :tag, :state
+  attr_writer :speaker, :title, :tag, :state
 
   def initialize(storage)
     @storage = storage
@@ -13,14 +13,13 @@ class TableState
     @desc = false
     @speaker = ''
     @title = ''
-    @format = ''
     @tag = ''
     @state = ''
     restore
   end
 
   def apply(proposals, ratings, tags, states)
-    proposals.matching(@speaker, @title, @format)
+    proposals.matching(@speaker, @title)
       .tagged(@tag, tags)
       .in_state(@state, states)
       .sorted(@sort, @desc, ratings, tags, states)

@@ -114,7 +114,6 @@ class Mail < Funicular::Component
     tr(class: 'head-row') do
       th { 'Speakers' }
       th { 'Talk Title' }
-      th { 'Session Format' }
       th { 'Email' }
       th(class: 'actions') { 'Copy' }
     end
@@ -125,7 +124,6 @@ class Mail < Funicular::Component
     tr(class: state[:preview_row] == proposal.row ? 'proposal sel' : 'proposal') do
       td(class: 'c-speaker', onclick: open) { proposal.name }
       td(class: 'c-title', onclick: open) { proposal.title }
-      td(class: 'c-format', onclick: open) { proposal.format_label }
       td(class: 'c-email', onclick: open) { proposal.email }
       td(class: 'c-actions') { div(class: 'state-buttons') { render_copy_buttons(proposal) } }
     end
