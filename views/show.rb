@@ -24,7 +24,7 @@ module Show
       end
 
       div(class: 'proposal-info-bar') do
-        render_meta_item('Speaker', proposal.name)
+        render_meta_item('Speaker', proposal.name) unless anonymous?
         render_tag_item(proposal)
       end
 
