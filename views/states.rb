@@ -15,7 +15,7 @@ module StatesView
     div(class: 'state-header') do
       div(class: 'info-item-heading') { 'Status' }
       render_state_label(proposal.row)
-      div(class: 'state-buttons') { render_full_state_buttons(proposal.row) }
+      div(class: 'state-buttons') { render_full_state_buttons(proposal.row) } unless anonymous?
       ''
     end
   end

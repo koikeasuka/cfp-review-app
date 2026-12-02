@@ -22,7 +22,7 @@ class App < Funicular::Component
     {
       phase: 'signin', message: '', index: 0, editing: '',
       score: '', busy: false, toast: '', table_revision: 0, tag_edit: 0,
-      prism_ready: false,
+      prism_ready: false, anonymous: true,
     }
   end
 
@@ -117,6 +117,15 @@ class App < Funicular::Component
     @table.title = input_value('.f-title')
     redraw_table
   end
+
+  # 匿名にするときは、見えなくなる発表者名の絞り込みと並べ替えを外す
+  def toggle_anonymous(*_a)
+    @table.speaker = ''
+    @table.reset if @table.sort == 'speaker'
+    patch(anonymous: !state[:anonymous])
+  end
+
+  def anonymous? = state[:anonymous]
 
   def on_filter_tag(*_a)
     @table.tag = input_value('.f-tag')
