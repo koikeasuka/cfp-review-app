@@ -61,7 +61,7 @@ module Show
     div(class: 'rate') do
       div(class: 'rate-row') do
         div(class: 'rate-label') { 'Rating' }
-        input(type: 'number', class: 'rate-score', min: '1', max: '5', step: '0.1',
+        input(type: 'number', class: 'rate-score', min: '1', max: '5', step: '1',
               oninput: :on_score_input)
       end
       textarea(class: 'rate-comment', placeholder: 'Comment (optional)') { '' }

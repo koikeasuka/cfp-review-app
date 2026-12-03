@@ -181,14 +181,14 @@ class App < Funicular::Component
     return if proposal.nil? || state[:busy]
 
     score = state[:score].to_s.to_f
-    if score < 1 || score > 5
-      flash('Rating must be between 1 and 5.')
+    if score < 1 || score > 5 || score != score.round
+      flash('Rating must be a whole number from 1 to 5.')
       return
     end
 
     comment = comment_value
     patch(busy: true, toast: '')
-    @ratings.post(proposal.row, score.to_s, comment)
+    @ratings.post(proposal.row, score.to_i.to_s, comment)
     patch(busy: false)
     keep_index(proposal.row)
     flash('保存しました')
