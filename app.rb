@@ -15,6 +15,7 @@ class App < Funicular::Component
     @spreadsheet = Spreadsheet.new(@session, @config)
     @proposals = @spreadsheet.proposals
     @ratings = @spreadsheet.ratings
+    @comments = @spreadsheet.comments
     @tags = @spreadsheet.tags
     @states = @spreadsheet.states
     @mails = @spreadsheet.mails
@@ -39,7 +40,7 @@ class App < Funicular::Component
   end
 
   # 再描画は入力中の値を保持する（＝提案を切り替えても前のコメントが残る）。
-  # 描画後に呼ばれるフックで、表示対象が変わったときのみ textarea の中身を入れ替える。
+  # 描画後に呼ばれるフックで、表示対象が変わったときのみ textarea を空にする。
   def component_updated(*_a)
     return unless state[:phase] == 'detail'
 
@@ -52,7 +53,7 @@ class App < Funicular::Component
 
     @synced_row = proposal.row
     rating = @ratings.by_current_user_for(proposal.row)
-    element[:value] = rating.nil? ? '' : rating.comment
+    element[:value] = ''
     score = score_el
     score[:value] = rating.nil? ? '' : rating.score unless score.nil?
   end
@@ -186,9 +187,8 @@ class App < Funicular::Component
       return
     end
 
-    comment = comment_value
     patch(busy: true, toast: '')
-    @ratings.post(proposal.row, score.to_i.to_s, comment)
+    @ratings.post(proposal.row, score.to_i.to_s)
     patch(busy: false)
     keep_index(proposal.row)
     flash('保存しました')
@@ -196,6 +196,30 @@ class App < Funicular::Component
     patch(busy: false)
     hint = error.status == 400 ? '「Ratings」タブが無いかもしれません。' : ''
     flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
+  end
+
+  def post_comment(*_a) = guard('投稿') { do_post_comment }
+
+  def do_post_comment
+    proposal = current
+    return if proposal.nil? || state[:busy]
+
+    body = comment_value
+    if body.empty?
+      flash('Comment is empty.')
+      return
+    end
+
+    patch(busy: true, toast: '')
+    @comments.post(proposal.row, body)
+    comment_el[:value] = ''
+    patch(busy: false)
+    keep_index(proposal.row)
+    flash('コメントを投稿しました')
+  rescue Spreadsheet::Error => error
+    patch(busy: false)
+    hint = error.status == 400 ? '「Comments」タブが無いかもしれません。' : ''
+    flash("投稿に失敗 (#{error.status}) #{hint}#{error.message}")
   end
 
   def set_state(row, new_state) = guard('保存') { do_set_state(row, new_state) }

@@ -14,7 +14,7 @@ class Spreadsheet
 
   class MissingTab < Error; end
 
-  attr_reader :reviewers, :proposals, :ratings, :tags, :states, :mails
+  attr_reader :reviewers, :proposals, :ratings, :comments, :tags, :states, :mails
 
   def initialize(session, config)
     @session = session
@@ -23,14 +23,15 @@ class Spreadsheet
     @reviewers = Reviewers.new
     @proposals = Proposals.new(self)
     @ratings = Ratings.new(self)
+    @comments = Comments.new(self)
     @tags = Tags.new(self)
     @states = States.new(self)
     @mails = MailTemplates.new(self)
   end
 
   def batch_fetch
-    in_batch([Proposals::RANGE, Ratings::RANGE, Tags::RANGE, States::RANGE]) do
-      [@proposals, @ratings, @tags, @states].each { |model| model.fetch }
+    in_batch([Proposals::RANGE, Ratings::RANGE, Comments::RANGE, Tags::RANGE, States::RANGE]) do
+      [@proposals, @ratings, @comments, @tags, @states].each { |model| model.fetch }
     end
   end
 
