@@ -1,9 +1,8 @@
 class Rating
-  attr_reader :reviewer, :score, :comment
+  attr_reader :reviewer, :score
 
-  def initialize(reviewer, score, comment)
+  def initialize(reviewer, score)
     @reviewer = reviewer
     @score = score
-    @comment = comment
   end
 end

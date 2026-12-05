@@ -460,6 +460,7 @@ td.c-actions .state-buttons { flex-wrap: nowrap; }
 .others-who { width: 10rem; color: var(--gray); flex: none; }
 .others-score { color: var(--bright-blue); font-weight: 700; width: 1.5em; flex: none; }
 .others-comment { white-space: pre-wrap; }
+.comments { margin-top: 1.5rem; }
 
 .md-paragraph { white-space: pre-wrap; margin-bottom: 1rem; }
 .markdown > :last-child { margin-bottom: 0; }

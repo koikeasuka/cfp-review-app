@@ -37,6 +37,7 @@ module Show
 
       render_rating(proposal) if @ratings.ratable?(proposal)
       render_others(proposal)
+      render_comments(proposal) if @ratings.ratable?(proposal)
     end
   end
 
@@ -64,7 +65,6 @@ module Show
         input(type: 'number', class: 'rate-score', min: '1', max: '5', step: '1',
               oninput: :on_score_input)
       end
-      textarea(class: 'rate-comment', placeholder: 'Comment (optional)') { '' }
       div(class: 'rate-foot') do
         button(class: 'btn btn-primary', onclick: :save_rating) do
           state[:busy] ? 'Saving…' : 'Save'
@@ -97,9 +97,32 @@ module Show
       div(class: 'others-row') do
         span(class: 'others-who') { rating.reviewer.name }
         span(class: 'others-score') { rating.score }
-        span(class: 'others-comment') { @ratings.comments_visible?(proposal) ? rating.comment : '' }
       end
     end
     ''
+  end
+
+  def render_comments(proposal)
+    div(class: 'comments') do
+      h2(class: 'fieldset-legend') { 'Comments' }
+      div(class: 'comments-list') do
+        @comments.visible_for(proposal, @ratings).each do |comment|
+          div(class: 'others-row') do
+            span(class: 'others-who') { comment.reviewer.name }
+            span(class: 'others-comment') { comment.body }
+          end
+        end
+        ''
+      end
+      div(class: 'rate-note') do
+        @ratings.rated?(proposal.row) ? '' : "Other reviewers' comments are shown once you save your rating."
+      end
+      textarea(class: 'rate-comment', placeholder: 'Comment') { '' }
+      div(class: 'rate-foot') do
+        button(class: 'btn btn-primary', onclick: :post_comment) do
+          state[:busy] ? 'Posting…' : 'Post comment'
+        end
+      end
+    end
   end
 end

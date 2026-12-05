@@ -1,5 +1,5 @@
 class Ratings
-  RANGE = 'Ratings!A2:E'
+  RANGE = 'Ratings!A2:D'
   UNRATED = -1.0
 
   def initialize(spreadsheet)
@@ -7,17 +7,17 @@ class Ratings
     @by_row = {}
   end
 
-  # 列は A タイムスタンプ / B レビュアー / C 対象の行番号 / D 点数 / E コメント。
+  # 列は A タイムスタンプ / B レビュアー / C 対象の行番号 / D 点数。
   # append のみで最新が勝つ。
   def fetch
     rows = fetch_rows
     @by_row = {}
-    rows.each do |_timestamp, email, row, score, comment|
+    rows.each do |_timestamp, email, row, score|
       row_number = row.to_s.to_i
       next if row_number == 0
 
       reviewer = @spreadsheet.reviewers.find_or_build(email.to_s)
-      set_latest(row_number, Rating.new(reviewer, score.to_s, comment.to_s))
+      set_latest(row_number, Rating.new(reviewer, score.to_s))
     end
   end
 
@@ -26,9 +26,9 @@ class Ratings
     found.nil? ? [] : found
   end
 
-  def post(row, score, comment)
-    @spreadsheet.post(RANGE, [row.to_s, score, comment])
-    set_latest(row, Rating.new(@spreadsheet.current_user, score, comment))
+  def post(row, score)
+    @spreadsheet.post(RANGE, [row.to_s, score])
+    set_latest(row, Rating.new(@spreadsheet.current_user, score))
   end
 
   def by_current_user_for(row)
@@ -39,8 +39,6 @@ class Ratings
 
   # 自分が採点するまで他人の点数は見えない。自分の proposal は採点できないので未採点でも見える
   def scores_visible?(proposal) = rated?(proposal.row) || submitted_by_current_user?(proposal)
-
-  def comments_visible?(proposal) = !submitted_by_current_user?(proposal)
 
   def ratable?(proposal) = !submitted_by_current_user?(proposal)
 

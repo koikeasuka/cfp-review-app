@@ -46,12 +46,24 @@ module MockSpreadsheet
   class << self
     def ratings_store
       $mock_ratings ||= [
-        ['2026-08-30T01:00:00.000Z', 'alice@example.com', '5', '5', 'ぜひ聞きたい'],
-        ['2026-08-30T02:00:00.000Z', 'bob@example.com',   '5', '4', 'デモの完成度次第'],
-        ['2026-08-30T03:00:00.000Z', 'alice@example.com', '6', '3', ''],
-        ['2026-08-30T04:00:00.000Z', 'bob@example.com',   '5', '3', '前言撤回。尺が足りないかも'],
-        ['2026-08-30T05:00:00.000Z', 'alice@example.com', '9', '4', '本人には見せないコメント'],
-        ['2026-08-30T06:00:00.000Z', 'bob@example.com',   '9', '2', 'これも見せない']
+        ['2026-08-30T01:00:00.000Z', 'alice@example.com', '5', '5'],
+        ['2026-08-30T02:00:00.000Z', 'bob@example.com',   '5', '4'],
+        ['2026-08-30T03:00:00.000Z', 'alice@example.com', '6', '3'],
+        ['2026-08-30T04:00:00.000Z', 'bob@example.com',   '5', '3'],
+        ['2026-08-30T05:00:00.000Z', 'alice@example.com', '9', '4'],
+        ['2026-08-30T06:00:00.000Z', 'bob@example.com',   '9', '2']
+      ]
+    end
+
+    # 5 行目は未採点なので自分のコメントだけ、7 行目は他人のコメントだけ。9 行目は自分の投稿なので何も見えない
+    def comments_store
+      $mock_comments ||= [
+        ['2026-08-30T01:00:00.000Z', 'alice@example.com',    '5', 'ぜひ聞きたい'],
+        ['2026-08-30T02:00:00.000Z', 'bob@example.com',      '5', 'デモの完成度次第'],
+        ['2026-08-30T03:00:00.000Z', 'reviewer@example.com', '5', '自分の下書きメモ'],
+        ['2026-08-30T04:00:00.000Z', 'bob@example.com',      '5', '尺が足りないかも'],
+        ['2026-08-30T05:00:00.000Z', 'alice@example.com',    '9', '本人には見せないコメント'],
+        ['2026-08-30T06:00:00.000Z', 'alice@example.com',    '7', '配線の図があると助かる']
       ]
     end
 
@@ -86,10 +98,11 @@ module MockSpreadsheet
 
     def store_for(range)
       case range
-      when 'Ratings!A2:E' then ratings_store
-      when 'Tags!A2:D'    then tags_store
-      when 'States!A2:D'  then states_store
-      when 'Mails!A2:C'   then mails_store
+      when 'Ratings!A2:D'  then ratings_store
+      when 'Comments!A2:D' then comments_store
+      when 'Tags!A2:D'     then tags_store
+      when 'States!A2:D'   then states_store
+      when 'Mails!A2:C'    then mails_store
       else FAKE
       end
     end
