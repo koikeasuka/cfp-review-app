@@ -20,6 +20,7 @@ class App < Funicular::Component
     @states = @spreadsheet.states
     @mails = @spreadsheet.mails
     @table = TableState.new(local_storage)
+    @drafts = CommentDrafts.new(local_storage, @config)
     {
       phase: 'signin', message: '', index: 0, editing: '',
       score: '', busy: false, toast: '', table_revision: 0, tag_edit: 0,
@@ -39,23 +40,32 @@ class App < Funicular::Component
     JS.global.addEventListener('prism-ready') { |_e| patch(prism_ready: true) }
   end
 
-  # 再描画は入力中の値を保持する（＝提案を切り替えても前のコメントが残る）。
-  # 描画後に呼ばれるフックで、表示対象が変わったときのみ textarea を空にする。
+  # 再描画は入力中の値を保持する（＝提案を切り替えても前の入力が残る）。
+  # 描画後に呼ばれるフックで、コメント欄をその提案の下書きに合わせ、
+  # 表示対象が変わったときは点数欄も保存済みの値に合わせる。
   def component_updated(*_a)
     return unless state[:phase] == 'detail'
 
     proposal = current
     return if proposal.nil?
+
+    restore_draft(proposal.row)
     return if @synced_row == proposal.row
 
-    element = comment_el
-    return if element.nil?
+    score = score_el
+    return if score.nil?
 
     @synced_row = proposal.row
     rating = @ratings.by_current_user_for(proposal.row)
-    element[:value] = ''
-    score = score_el
-    score[:value] = rating.nil? ? '' : rating.score unless score.nil?
+    score[:value] = rating.nil? ? '' : rating.score
+  end
+
+  def restore_draft(row)
+    element = comment_el
+    return if element.nil?
+
+    draft = @drafts.read(row)
+    element[:value] = draft unless element[:value].to_s == draft
   end
 
   def sign_in(*_a)
@@ -180,6 +190,7 @@ class App < Funicular::Component
   def do_save_rating
     proposal = current
     return if proposal.nil? || state[:busy]
+    return if state[:score].to_s.empty?
 
     score = state[:score].to_s.to_f
     if score < 1 || score > 5 || score != score.round
@@ -198,6 +209,11 @@ class App < Funicular::Component
     flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
   end
 
+  def on_comment_input(*_a)
+    proposal = current
+    @drafts.write(proposal.row, comment_value) unless proposal.nil?
+  end
+
   def post_comment(*_a) = guard('投稿') { do_post_comment }
 
   def do_post_comment
@@ -212,6 +228,7 @@ class App < Funicular::Component
 
     patch(busy: true, toast: '')
     @comments.post(proposal.row, body)
+    @drafts.clear(proposal.row)
     comment_el[:value] = ''
     patch(busy: false)
     keep_index(proposal.row)

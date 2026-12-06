@@ -63,15 +63,10 @@ module Show
       div(class: 'rate-row') do
         div(class: 'rate-label') { 'Rating' }
         input(type: 'number', class: 'rate-score', min: '1', max: '5', step: '1',
-              oninput: :on_score_input)
+              oninput: :on_score_input, onchange: :save_rating)
       end
-      div(class: 'rate-foot') do
-        button(class: 'btn btn-primary', onclick: :save_rating) do
-          state[:busy] ? 'Saving…' : 'Save'
-        end
-        div(class: 'rate-note') do
-          @ratings.rated?(proposal.row) ? 'Saving again replaces your rating.' : ''
-        end
+      div(class: 'rate-note') do
+        state[:busy] ? 'Saving…' : ''
       end
     end
   end
@@ -117,7 +112,7 @@ module Show
       div(class: 'rate-note') do
         @ratings.rated?(proposal.row) ? '' : "Other reviewers' comments are shown once you save your rating."
       end
-      textarea(class: 'rate-comment', placeholder: 'Comment') { '' }
+      textarea(class: 'rate-comment', placeholder: 'Comment', oninput: :on_comment_input) { '' }
       div(class: 'rate-foot') do
         button(class: 'btn btn-primary', onclick: :post_comment) do
           state[:busy] ? 'Posting…' : 'Post comment'
